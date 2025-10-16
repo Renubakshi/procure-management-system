@@ -1,0 +1,28 @@
+[
+  {
+    "projectId": "P2025-CSE-001",
+    "title": "AI-Based Smart Procurement System",
+    "piName": "Dr. Souradyuti paul",
+    "department": "CSE",
+    "divisionHeads": {
+      "Equipment": 200000,
+      "Travel": 50000,
+      "Contingency": 30000
+    },
+    "attachment": "proposal_ai.pdf",
+    "status": "Under Review"
+  },
+  {
+    "projectId": "P2025-CSE-002",
+    "title": "Secure Cloud Data Sharing Platform",
+    "piName": "Dr. Souradyuti paul",
+    "department": "CSE",
+    "divisionHeads": {
+      "Equipment": 150000,
+      "Manpower": 120000,
+      "Contingency": 20000
+    },
+    "attachment": "proposal_cloud.pdf",
+    "status": "Under Review"
+  }
+]
