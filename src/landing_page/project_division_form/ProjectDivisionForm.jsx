@@ -162,7 +162,7 @@ function ProjectDivisionForm() {
           </div>
 
           <div className="mb-4">
-             <label className="form-label"><b>Attachment</b></label><br/>
+            <label className="form-label"><b>Attachment</b></label> <br/>
             <label className="form-label">Proof of Funds (PDF only)</label>
             <input
               type="file"
