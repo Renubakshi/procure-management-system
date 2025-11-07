@@ -41,23 +41,37 @@ function ProjectDivisionForm() {
     setFormData((prev) => ({ ...prev, attachment: e.target.files[0] }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleSubmit = async (e) => {
+  e.preventDefault();
 
-    const newProject = {
-      ...formData,
-      status: "Under Review",
-      attachment: formData.attachment?.name || "No file",
-    };
+  const formDataToSend = new FormData();
+  formDataToSend.append("projectId", formData.projectId);
+  formDataToSend.append("title", formData.title);
+  formDataToSend.append("piName", formData.piName);
+  formDataToSend.append("department", formData.department);
+  formDataToSend.append("totalFundReceived", formData.totalFundReceived);
+  formDataToSend.append("bifurcationYear", formData.bifurcationYear);
+  formDataToSend.append("divisionHeads", JSON.stringify(formData.divisionHeads));
+  if (formData.attachment) formDataToSend.append("attachment", formData.attachment);
 
-    // store projects in localStorage
-    const storedProjects = JSON.parse(localStorage.getItem("projects")) || [];
-    storedProjects.push(newProject);
-    localStorage.setItem("projects", JSON.stringify(storedProjects));
+  try {
+    const res = await fetch("http://localhost:8000/project", {
+      method: "POST",
+      body: formDataToSend,
+    });
 
-    alert("Project Division submitted successfully!");
-    navigate("/dashboard");
-  };
+    if (res.ok) {
+      alert("✅ Project Division created successfully!");
+      navigate("/dashboard");
+    } else {
+      alert("Failed to create project");
+    }
+  } catch (err) {
+    console.error("Error:", err);
+    alert("Server error, please try again");
+  }
+};
+
 
   return (
     <div className="container mt-5 mb-5">
