@@ -5,16 +5,39 @@ function DivisionSummary() {
   const location = useLocation();
   const navigate = useNavigate();
   const [project, setProject] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   // Extract project ID from query params
   const queryParams = new URLSearchParams(location.search);
   const projectId = queryParams.get("project");
 
   useEffect(() => {
-    const storedProjects = JSON.parse(localStorage.getItem("projects")) || [];
-    const found = storedProjects.find((p) => p.projectId === projectId);
-    setProject(found);
+    const fetchProject = async () => {
+      try {
+        const res = await fetch(`http://localhost:8000/project/${projectId}`);
+        if (!res.ok) throw new Error("Failed to fetch project");
+        const data = await res.json();
+        setProject(data);
+      } catch (error) {
+        console.error("Error fetching project:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (projectId) fetchProject();
   }, [projectId]);
+
+  if (loading) {
+    return (
+      <div className="container mt-5 text-center">
+        <div className="spinner-border text-primary" role="status">
+          <span className="visually-hidden">Loading...</span>
+        </div>
+        <p className="mt-3">Loading project details...</p>
+      </div>
+    );
+  }
 
   if (!project) {
     return (
@@ -31,7 +54,7 @@ function DivisionSummary() {
     );
   }
 
-  const totalDivision = Object.values(project.divisionHeads).reduce(
+  const totalDivision = Object.values(project.divisionHeads || {}).reduce(
     (sum, val) => sum + Number(val || 0),
     0
   );
@@ -56,7 +79,7 @@ function DivisionSummary() {
           </div>
           <div className="col-md-6">
             <p><strong>Department:</strong> {project.department}</p>
-            <p><strong>Year:</strong> {project.year}</p>
+            <p><strong>Year:</strong> {project.bifurcationYear}</p>
             <p>
               <strong>Status:</strong>{" "}
               <span
@@ -83,7 +106,7 @@ function DivisionSummary() {
             </tr>
           </thead>
           <tbody>
-            {Object.entries(project.divisionHeads).map(([head, amount], index) => (
+            {Object.entries(project.divisionHeads || {}).map(([head, amount], index) => (
               <tr key={index}>
                 <td>{head}</td>
                 <td>{amount}</td>
@@ -97,16 +120,44 @@ function DivisionSummary() {
         </table>
 
         <div className="mt-4">
-          <p>
-            <strong>Total Fund Received:</strong> ₹{project.totalFund}
-          </p>
-          <p>
-            <strong>Attachment:</strong> {project.attachment}
-          </p>
+          <p><strong>Total Fund Received:</strong> ₹{project.totalFundReceived}</p>
+
+          {project.attachment && (
+            <p>
+              <strong>Attachment:</strong>{" "}
+              <a
+                href={`http://localhost:8000/${project.attachment}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                View File
+              </a>
+            </p>
+          )}
         </div>
 
         <div className="text-center mt-4">
-          <button className="btn btn-success px-4" onClick={() => alert("✅ Forwarded to R&D (dummy action)")}>
+          <button
+            className="btn btn-success px-4"
+            onClick={async () => {
+              try {
+                const res = await fetch(`http://localhost:8000/project/${project._id}/forward`, {
+                  method: "PUT",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ status: "Sent to R&D" }),
+                });
+                if (res.ok) {
+                  alert("✅ Forwarded to R&D successfully!");
+                  navigate(-1);
+                } else {
+                  alert("Failed to forward project");
+                }
+              } catch (err) {
+                console.error(err);
+                alert("Server error");
+              }
+            }}
+          >
             Forward to R&D
           </button>
         </div>

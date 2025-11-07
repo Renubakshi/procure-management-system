@@ -9,22 +9,37 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
   e.preventDefault();
+  setError("");
 
-  if (email === "pi@college.edu" && password === "1234") {
-    login("PI");
-    navigate("/dashboard/pi");
-  } else if (email === "rnd@college.edu" && password === "1234") {
-    login("RND");
-    navigate("/dashboard/rnd");
-  } else if (email === "dean@college.edu" && password === "1234") {
-    login("DEAN");
-    navigate("/dashboard/dean");
-  } else {
-    setError("Invalid credentials");
+  try {
+    const res = await fetch("http://localhost:8000/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      setError(data.message || "Invalid credentials");
+      return;
+    }
+
+    // ✅ Login success — get role from backend
+    login(data.user.role);
+
+    // Navigate based on role
+    if (data.user.role === "PI") navigate("/dashboard/pi");
+    else if (data.user.role === "RND") navigate("/dashboard/rnd");
+    else if (data.user.role === "DEAN") navigate("/dashboard/dean");
+  } catch (err) {
+    console.error(err);
+    setError("Server error. Please try again later.");
   }
 };
+
 
 
   return (

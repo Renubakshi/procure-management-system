@@ -3,47 +3,51 @@ import { useNavigate } from "react-router-dom";
 
 function DashboardRND() {
   const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
-  const loadProjects = () => {
-    const storedProjects = JSON.parse(localStorage.getItem("projects")) || [];
-    const underReview = storedProjects.filter(
-      (p) =>
-        p.status === "Under Review" ||
-        p.status === "Pending" ||
-        p.status === "Sent to R&D" ||
-        p.status?.includes("Dean")
-    );
-    setProjects(underReview);
+  const fetchProjects = async () => {
+    try {
+      const res = await fetch("http://localhost:8000/projects/rnd");
+      if (!res.ok) throw new Error("Failed to fetch projects");
+      const data = await res.json();
+      setProjects(data);
+    } catch (err) {
+      console.error("Error fetching projects:", err);
+    }finally{
+      setLoading(false);
+    }
   };
 
-  loadProjects();
-
-  // 👇 This ensures dashboard auto-refreshes when PI submits
-  window.addEventListener("storage", loadProjects);
-  return () => window.removeEventListener("storage", loadProjects);
+  fetchProjects();
 }, []);
 
 
-  const updateStatus = (projectId, action) => {
-    const stored = JSON.parse(localStorage.getItem("projects")) || [];
-    const updated = stored.map((p) => {
-      if (p.projectId === projectId) {
-        let newStatus = action === "approve" ? "Approved by R&D" : "Rejected by R&D";
+  const updateStatus = async (id, action) => {
+    try {
+      const res = await fetch(`http://localhost:8000/project/${id}/${action}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+      });
 
-        // if Dean already approved/rejected, decide overall
-        if (p.status === "Approved by Dean" && action === "approve") newStatus = "Fully Approved";
-        if (p.status === "Rejected by Dean" && action === "reject") newStatus = "Fully Rejected";
-
-        return { ...p, status: newStatus };
-      }
-      return p;
-    });
-
-    localStorage.setItem("projects", JSON.stringify(updated));
-    setProjects(updated.filter((p) => p.status === "Under Review" || p.status?.includes("Dean")));
+      if (!res.ok) throw new Error("Failed to update status");
+      alert(`Project ${action === "approve" ? "approved ✅" : "rejected ❌"}`);
+      setProjects(projects.filter((p) => p._id !== id));
+    } catch (err) {
+      console.error(err);
+      alert("Server error while updating project status");
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="container mt-5 text-center">
+        <div className="spinner-border text-primary" role="status"></div>
+        <p>Loading projects...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="container mt-5 mb-5">
@@ -69,11 +73,11 @@ function DashboardRND() {
               </thead>
               <tbody>
                 {projects.map((p) => (
-                  <tr key={p.projectId}>
+                  <tr key={p._id}>
                     <td>{p.projectId}</td>
                     <td>{p.title}</td>
                     <td>{p.piName}</td>
-                    <td>{p.totalFund}</td>
+                    <td>{p.totalFundReceived}</td>
                     <td>
                       <span
                         className={`badge ${
@@ -91,20 +95,20 @@ function DashboardRND() {
                       <button
                         className="btn btn-sm btn-outline-primary me-2"
                         onClick={() =>
-                          navigate(`/summary?project=${p.projectId}`)
+                          navigate(`/summary?project=${p._id}`)
                         }
                       >
                         View
                       </button>
                       <button
                         className="btn btn-sm btn-success me-2"
-                        onClick={() => updateStatus(p.projectId, "approve")}
+                        onClick={() => updateStatus(p._id, "approve")}
                       >
                         Approve
                       </button>
                       <button
                         className="btn btn-sm btn-danger"
-                        onClick={() => updateStatus(p.projectId, "reject")}
+                        onClick={() => updateStatus(p._id, "reject")}
                       >
                         Reject
                       </button>

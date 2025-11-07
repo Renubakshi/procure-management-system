@@ -1,21 +1,25 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import projectData from "../../data/projects.json";
 
 function DashboardPI() {
   const navigate = useNavigate();
   const [projects, setProjects] = useState([]);
 
-  // load from localStorage or JSON (for now we’ll simulate)
+  // ✅ Fetch from backend instead of localStorage
   useEffect(() => {
-  const storedProjects = JSON.parse(localStorage.getItem("projects"));
-  if (storedProjects) {
-    setProjects(storedProjects);
-  } else {
-    setProjects(projectData);
-    localStorage.setItem("projects", JSON.stringify(projectData));
-  }
-}, []);
+    const fetchProjects = async () => {
+      try {
+        const res = await fetch("http://localhost:8000/project");
+        if (!res.ok) throw new Error("Failed to fetch projects");
+        const data = await res.json();
+        setProjects(data);
+      } catch (err) {
+        console.error("Error fetching projects:", err);
+      }
+    };
+
+    fetchProjects();
+  }, []);
 
   const handleNewDivision = () => {
     const newProjectId = prompt("Enter new Project ID:");
@@ -39,20 +43,24 @@ function DashboardPI() {
         </div>
       ) : (
         <div className="row">
-          {projects.map((proj, index) => (
-            <div className="col-md-4 mb-3" key={index}>
+          {projects.map((proj) => (
+            <div className="col-md-4 mb-3" key={proj._id}>
               <div className="card shadow-sm">
                 <div className="card-body">
-                  <h5 className="card-title">{proj.projectId}</h5>
+                  <h5 className="card-title">{proj.title}</h5>
                   <p className="card-text">
-                    Status:{" "}
+                    <strong>ID:</strong> {proj.projectId} <br />
+                    <strong>PI:</strong> {proj.piName} <br />
+                    <strong>Status:</strong>{" "}
                     <span
                       className={`badge ${
                         proj.status === "Pending"
                           ? "bg-warning text-dark"
-                          : proj.status === "Sent to R&D"
+                          : proj.status === "Under Review"
                           ? "bg-info"
-                          : "bg-success"
+                          : proj.status === "Approved by R&D"
+                          ? "bg-success"
+                          : "bg-danger"
                       }`}
                     >
                       {proj.status}
@@ -60,7 +68,7 @@ function DashboardPI() {
                   </p>
                   <button
                     className="btn btn-outline-primary btn-sm"
-                    onClick={() => navigate(`/summary?project=${proj.projectId}`)}
+                    onClick={() => navigate(`/summary?project=${proj._id}`)}
                   >
                     View Summary
                   </button>
